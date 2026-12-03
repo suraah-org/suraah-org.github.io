@@ -399,11 +399,11 @@ function drawLineups() {
   document.querySelectorAll("svg.lineup").forEach((svg, si) => {
     clear(svg);
     const st = STATES[svg.dataset.state] || {}, w = svg.clientWidth || svg.parentElement.clientWidth - 40, rc = rough.svg(svg);
-    const cols = w < 560 ? 3 : 5, rowsN = Math.ceil(CANDS.length / cols), gapX = 12, chipH = 58, rowH = chipH + 30;
+    const cols = w < 560 ? 3 : 5, rowsN = Math.ceil(CANDS.length / cols), gapX = 12, chipH = 58, rowH = chipH + 36;
     const h = rowsN * rowH + 6, cw = (w - gapX * (cols - 1)) / cols;
     svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     CANDS.forEach((c, i) => {
-      const x = (i % cols) * (cw + gapX), y = Math.floor(i / cols) * rowH + 22, seed = 900 + si * 10 + i;
+      const x = (i % cols) * (cw + gapX), y = Math.floor(i / cols) * rowH + 26, seed = 900 + si * 10 + i;
       const out = st.out?.includes(c.id), doubt = st.doubt?.includes(c.id), lead = st.lead === c.id;
       const o = lead ? { stroke: C.blue, strokeWidth: 2.4, fill: C.sky, fillStyle: "hachure", hachureGap: 6, fillWeight: 1 }
         : doubt ? { stroke: C.amber, strokeWidth: 1.6, fill: C.amberWash, fillStyle: "solid" }
@@ -415,10 +415,10 @@ function drawLineups() {
       text(svg, x + cw / 2, y + 42, c.main, { size: cw < 110 ? 12 : 14, weight: lead ? 600 : 500, anchor: "middle", fill: ink });
       if (out) svg.appendChild(rc.line(x + 10, y + chipH - 12, x + cw - 10, y + 12, { stroke: "#9aa1aa", strokeWidth: 1.4, roughness: 1.5, seed: seed + 50 }));
       if (lead) {
-        svg.appendChild(rc.ellipse(x + cw / 2, y + chipH / 2, cw + 14, chipH + 22, { stroke: st.win ? C.green : C.blue, strokeWidth: 2.2, roughness: 1.8, seed: seed + 70 }));
-        text(svg, x + cw / 2, y - 8, st.win ? "THE PICK" : "LEADING", { size: 11, weight: 600, anchor: "middle", fill: st.win ? C.greenText : C.blue });
+        svg.appendChild(rc.ellipse(x + cw / 2, y + chipH / 2, cw + 14, chipH + 12, { stroke: st.win ? C.green : C.blue, strokeWidth: 2.2, roughness: 1.8, seed: seed + 70 }));
+        text(svg, x + cw / 2, y - 12, st.win ? "THE PICK" : "LEADING", { size: 11, weight: 600, anchor: "middle", fill: st.win ? C.greenText : C.blue });
       }
-      if (doubt) text(svg, x + cw / 2, y - 8, "MISREADS", { size: 11, weight: 600, anchor: "middle", fill: C.amberText });
+      if (doubt) text(svg, x + cw / 2, y - 12, "MISREADS", { size: 11, weight: 600, anchor: "middle", fill: C.amberText });
     });
   });
 }
