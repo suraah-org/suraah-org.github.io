@@ -79,6 +79,13 @@
   .flow .sketch { margin: 0; }
   .flow svg.arrow { display: block; width: 40px; height: 34px; margin: 0 auto; }
 
+  .lineup { width: 100%; display: block; overflow: visible; margin: 8px 0 8px; }
+  .lineup-cap { font-size: .95rem; }
+  .scoreboard { margin-top: 26px; }
+  .reveal { padding: 40px 0 40px; background: var(--sky-wash); }
+  .reveal h2 { margin: 6px 0 22px; }
+  .reveal .answer { margin-top: 0; }
+  .reveal .big { margin-top: 10px; }
   .total { padding: 56px 0 28px; }
   footer { padding: 24px 0 64px; color: var(--ink-soft); font-size: .85rem; }
   footer .mark { font-size: 1.2rem; margin-bottom: 8px; }
@@ -93,12 +100,12 @@
       <p class="mark" aria-label="Suraah"><span aria-hidden="true">Su<span lang="hi">राह</span></span></p>
       <span class="tag">How we chose</span>
     </div>
-    <h1>Choosing the model that reads our textbooks</h1>
-    <p class="lede">Suraah makes lesson plans from the school's own textbooks. First, a computer has to read every page: the words, the sums, the Hindi, the pictures. This is how we chose the AI model that does that reading, what we tried, and what each step cost.</p>
+    <h1>Which model would you pick to read our textbooks? And how would you choose?</h1>
+    <p class="lede">Suraah makes lesson plans from the school's own textbooks. First, an AI model has to read every page: the words, the sums, the Hindi, the pictures. There were five ways to do it, from free to expensive. We did not guess. We tested them on our own pages, against an answer key, with a person checking blind, and kept a note of what every step cost.</p>
     <div class="sketch answer" data-frame="answer">
-      <p class="eyebrow">The answer first</p>
-      <p class="big">Gemini 3.6 Flash, reading every page once.</p>
-      <p style="margin:0">This is the model I would have picked, and the one the school chose. It costs about <b>Rs 160 to read a 150-page book</b>, once, when the book is added; the price is expected to double on 1 January 2027. It was the only model we tried that got hard Maths pages right without extra settings, and it never did worse than the cheaper model in two blind checks.</p>
+      <p class="eyebrow">The contenders</p>
+      <svg class="lineup" data-state="q" aria-hidden="true"></svg>
+      <p class="lineup-cap" style="margin:0">Make your guess now. At each step below, the one in the lead is circled. The answer is at the end.</p>
     </div>
   </div>
 </header>
@@ -118,6 +125,7 @@
     <li><b>Free text-only models.</b> They read text a computer has already pulled out of a PDF. Scanned pages and Hindi often have no such text, so there was nothing to read.</li>
     <li><b>The school's ChatGPT subscription.</b> It looked free, since the school already pays for it. But OpenAI's terms do not allow an account to be used by a program on behalf of others, so the account could be suspended. We chose a proper paid API key instead.</li>
   </ul>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s1" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0">Two shortcuts are out. In the lead: <b>3.5 Flash-Lite</b>, the cheapest Gemini that reads pictures, at about Rs 40 a book.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
@@ -129,6 +137,7 @@
   <div class="legend"><span><i style="background:var(--blue)"></i>2,876 pages, both readers agreed</span><span><i style="background:var(--amber)"></i>430 pages, they disagreed</span></div>
   <p class="muted small">A token is a small piece of a word. AI services charge by the number of tokens they read and write.</p>
   <p>The pages where two good readers disagreed were exactly the pages worth testing on. They became our <b>"tricky pages"</b>.</p>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s2" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0">No change yet: <b>3.5 Flash-Lite</b> still leads, but nothing has been tested against the key.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
@@ -140,6 +149,7 @@
     <svg class="chart" id="sums35" height="120" role="img" aria-label="35 sums on one page, every one crossed out as wrong, none marked unsure." style="margin:0 0 10px"></svg>
     <p style="margin:0">The silence is the dangerous part. A model that says "I'm not sure" can be checked. A model that is confidently wrong passes straight into a plan.</p>
   </div>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s3" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0"><b>No leader.</b> Both cheap models misread pages, and gave no warning.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
@@ -157,6 +167,7 @@
   </table></div>
   <p class="muted small">From the trial's own token counts, at Google's published 2026 prices and about Rs 86 to the dollar. These busy Maths pages cost more than an average page.</p>
   <p>Better instructions did not fix the stacked sums. Thinking helped a little, but made the cheap models slower and, in one case, the most expensive choice of all. The one model that simply got it right was <b>Gemini 3.6 Flash</b>.</p>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s4" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0">A new leader: <b>3.6 Flash</b>, the only one to read the hard pages right. Three pages could still be luck.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
@@ -171,14 +182,16 @@
   <div class="sketch fail" data-frame="amber">
     <p style="margin:0"><b class="lead">Its one failure.</b> On one scanned EVS page, 3.6 Flash got stuck and repeated the same block about 70 times. That is easy to spot by length, so the app now checks every reading for repeats and reads the page again when it finds them.</p>
   </div>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s5" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0"><b>3.6 Flash</b> holds the lead on 48 pages and in two blind checks. 3.5 Flash-Lite and 3.1 Flash-Lite drop out.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="step-head"><svg class="step-num" data-num="6" aria-hidden="true"></svg><div><p class="stepno">Step 6</p><h2>The choice, and what it costs</h2></div></div>
+  <div class="step-head"><svg class="step-num" data-num="6" aria-hidden="true"></svg><div><p class="stepno">Step 6</p><h2>Is the leader worth its price?</h2></div></div>
   <div class="sketch cost" data-frame="pill">To read a 150-page book: <b>about Rs 160</b> <span class="muted">(once, when the book is added)</span></div>
   <svg class="chart" id="costs" height="300" role="img" aria-label="Rupees to read a 150-page book: 3.1 Flash-Lite about 30, 3.5 Flash-Lite about 40, 3.6 Flash about 160 now and about 320 from 2027, 3.1 Flash-Lite with thinking about 1,250."></svg>
-  <p>We also weighed a mix: let the cheap model read every page and send only the "hard kinds" of page to 3.6 Flash. We said no. The cheap model's mistakes came on many kinds of page and gave no warning, so a rule picking the hard pages would miss some. The saving would be about Rs 120 a book, paid once: small next to one wrong sum in a teacher's plan.</p>
+  <p>The leader costs four times the cheapest. So we also weighed a mix: let the cheap model read every page and send only the "hard kinds" of page to 3.6 Flash. We said no. The cheap model's mistakes came on many kinds of page and gave no warning, so a rule picking the hard pages would miss some. The saving would be about Rs 120 a book, paid once: small next to one wrong sum in a teacher's plan.</p>
   <p>Reading the whole library of 22 books once, at about 150 pages each, comes to roughly <b>Rs 3,500</b> at today's price.</p>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s6" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0">Worth its price: <b>3.6 Flash</b> still leads at about Rs 160 a book.</p></div>
 </div></section>
 
 <section class="step"><div class="wrap">
@@ -193,6 +206,7 @@
     <div class="sketch" data-frame="green"><h3 style="margin-top:0">Plans are never held up</h3><p style="margin:0">Flagged pages can still be used for planning while they wait. The flag says how sure we are.</p></div>
   </div>
   <p>The reading is stored. When a teacher makes a plan, Suraah uses the stored words and never sends the book to the AI again. A book is read, and paid for, once.</p>
+  <div class="sketch scoreboard" data-frame="pill"><p class="eyebrow">After this step</p><svg class="lineup" data-state="s7" aria-hidden="true"></svg><p class="lineup-cap" style="margin:0"><b>3.6 Flash</b>, read once per page, with a flag where a person should look.</p></div>
 </div></section>
 
 <section class="total"><div class="wrap">
@@ -210,6 +224,22 @@
     </tbody>
   </table></div>
   <p>For about the price of reading one book, we tested five ways of reading on real pages from six books, found a silent failure before any teacher saw it, and chose the model on evidence rather than on its price tag.</p>
+</div></section>
+<section class="reveal"><div class="wrap">
+  <p class="eyebrow">The answer</p>
+  <h2>So, which model did you pick?</h2>
+  <div class="sketch answer" data-frame="answer">
+    <svg class="lineup" data-state="end" aria-hidden="true"></svg>
+    <p class="big">Gemini 3.6 Flash, reading every page once.</p>
+    <p>This is the model I would have picked, and the one the school chose. It costs about <b>Rs 160 to read a 150-page book</b>, once, when the book is added; the price is expected to double on 1 January 2027.</p>
+    <ul style="margin:0">
+      <li>The only model that read the hard Maths pages right without extra settings.</li>
+      <li>Read 81% of numbers right on the tricky pages, against 72% for the cheaper model.</li>
+      <li>Judged better or equal on every page in two blind checks by a person.</li>
+      <li>Its one weakness, repeating itself on a page, is caught and the page read again.</li>
+    </ul>
+  </div>
+  <p>Not the cheapest, and not the most expensive. It is the one the evidence pointed to, step after step.</p>
 </div></section>
 </main>
 
@@ -345,12 +375,59 @@ function drawJourney() {
   });
   text(svg, w / 2, 26, "Gemini testing in all: about Rs 170", { size: 16, weight: 600, anchor: "middle", fill: C.greenText });
 }
+
+/* ---------- rough.js: the contenders, with the leader circled ---------- */
+const CANDS = [
+  { id: "free", top: "Free", main: "text models" },
+  { id: "gpt", top: "School's", main: "ChatGPT" },
+  { id: "l31", top: "Gemini", main: "3.1 Flash-Lite" },
+  { id: "l35", top: "Gemini", main: "3.5 Flash-Lite" },
+  { id: "f36", top: "Gemini", main: "3.6 Flash" },
+];
+const STATES = {
+  q:  {},
+  s1: { out: ["free", "gpt"], lead: "l35" },
+  s2: { out: ["free", "gpt"], lead: "l35" },
+  s3: { out: ["free", "gpt"], doubt: ["l31", "l35"] },
+  s4: { out: ["free", "gpt"], doubt: ["l31", "l35"], lead: "f36" },
+  s5: { out: ["free", "gpt", "l31", "l35"], lead: "f36" },
+  s6: { out: ["free", "gpt", "l31", "l35"], lead: "f36" },
+  s7: { out: ["free", "gpt", "l31", "l35"], lead: "f36" },
+  end: { out: ["free", "gpt", "l31", "l35"], lead: "f36", win: true },
+};
+function drawLineups() {
+  document.querySelectorAll("svg.lineup").forEach((svg, si) => {
+    clear(svg);
+    const st = STATES[svg.dataset.state] || {}, w = svg.clientWidth || svg.parentElement.clientWidth - 40, rc = rough.svg(svg);
+    const cols = w < 560 ? 3 : 5, rowsN = Math.ceil(CANDS.length / cols), gapX = 12, chipH = 58, rowH = chipH + 30;
+    const h = rowsN * rowH + 6, cw = (w - gapX * (cols - 1)) / cols;
+    svg.setAttribute("height", h); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    CANDS.forEach((c, i) => {
+      const x = (i % cols) * (cw + gapX), y = Math.floor(i / cols) * rowH + 22, seed = 900 + si * 10 + i;
+      const out = st.out?.includes(c.id), doubt = st.doubt?.includes(c.id), lead = st.lead === c.id;
+      const o = lead ? { stroke: C.blue, strokeWidth: 2.4, fill: C.sky, fillStyle: "hachure", hachureGap: 6, fillWeight: 1 }
+        : doubt ? { stroke: C.amber, strokeWidth: 1.6, fill: C.amberWash, fillStyle: "solid" }
+        : out ? { stroke: C.line || "#e3e3de", strokeWidth: 1.2 }
+        : { stroke: C.mist, strokeWidth: 1.5, fill: C.surface, fillStyle: "solid" };
+      svg.appendChild(rc.rectangle(x + 2, y, cw - 4, chipH, { ...o, roughness: 1.3, seed }));
+      const ink = out ? "#9aa1aa" : lead ? C.navy : C.ink;
+      text(svg, x + cw / 2, y + 22, c.top, { size: 11.5, anchor: "middle", fill: out ? "#9aa1aa" : C.soft });
+      text(svg, x + cw / 2, y + 42, c.main, { size: cw < 110 ? 12 : 14, weight: lead ? 600 : 500, anchor: "middle", fill: ink });
+      if (out) svg.appendChild(rc.line(x + 10, y + chipH - 12, x + cw - 10, y + 12, { stroke: "#9aa1aa", strokeWidth: 1.4, roughness: 1.5, seed: seed + 50 }));
+      if (lead) {
+        svg.appendChild(rc.ellipse(x + cw / 2, y + chipH / 2, cw + 14, chipH + 22, { stroke: st.win ? C.green : C.blue, strokeWidth: 2.2, roughness: 1.8, seed: seed + 70 }));
+        text(svg, x + cw / 2, y - 8, st.win ? "THE PICK" : "LEADING", { size: 11, weight: 600, anchor: "middle", fill: st.win ? C.greenText : C.blue });
+      }
+      if (doubt) text(svg, x + cw / 2, y - 8, "MISREADS", { size: 11, weight: 600, anchor: "middle", fill: C.amberText });
+    });
+  });
+}
 function drawAll() {
-  drawFrames(); drawStepNums(); drawArrows(); drawStacked(); drawSums35(); drawContest(); drawJourney();
+  drawLineups(); drawFrames(); drawStepNums(); drawArrows(); drawStacked(); drawSums35(); drawContest(); drawJourney();
   hbars("costs", [
     { label: "3.1 Flash-Lite", note: "misread pages", v: 30, text: "Rs 30", color: C.soft, style: "cross-hatch" },
     { label: "3.5 Flash-Lite", note: "silent wrong sums", v: 40, text: "Rs 40", color: C.soft, style: "cross-hatch" },
-    { label: "3.6 Flash", note: "chosen, 2026 price", v: 160, text: "Rs 160", color: C.blue, pick: true },
+    { label: "3.6 Flash", note: "the leader, 2026 price", v: 160, text: "Rs 160", color: C.blue, pick: true },
     { label: "3.6 Flash", note: "from 1 Jan 2027", v: 320, text: "Rs 320", color: C.mist, style: "hachure" },
     { label: "3.1 Flash-Lite", note: "with thinking", v: 1250, text: "Rs 1,250", color: C.amber, style: "zigzag" },
   ], { max: 1250, labelW: 150 });
