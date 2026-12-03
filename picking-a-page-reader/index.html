@@ -44,9 +44,8 @@
   .hero .lede { max-width: 31em; }
 
   /* Rough-drawn boxes: content sits above an SVG frame drawn by rough.js */
-  .sketch { position: relative; padding: 22px 24px; margin: 0 0 18px; }
-  .sketch > svg.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
-  .sketch > :not(svg) { position: relative; z-index: 1; }
+  .sketch { position: relative; isolation: isolate; padding: 22px 24px; margin: 0 0 18px; }
+  .sketch > svg.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: -1; }
   .answer { margin-top: 34px; background: transparent; }
   .answer .big { font-family: var(--display); font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.2rem); font-weight: 500; color: var(--navy); line-height: 1.2; margin: 4px 0 10px; }
   .eyebrow { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--green-text); margin: 0; }
