@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choosing Suraah's Page Reader</title>
+<meta name="description" content="How Suraah chose the AI model that reads textbook pages: what was tried, what each step cost, and why Gemini 3.6 Flash won.">
+<style>
+  :root {
+    --bg: #fbfaf7; --surface: #ffffff; --ink: #1d1d1b; --muted: #5f5d57; --line: #e4e1d9;
+    --accent: #1f6f5c; --accent-soft: #e3f1ec; --warn: #a4451f; --warn-soft: #f8e7df;
+    --bar: #1f6f5c; --bar-dim: #b9c9c2; --bar-warn: #c8643a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151614; --surface: #1d1f1c; --ink: #ecebe6; --muted: #a8a69e; --line: #2f322e;
+      --accent: #5fc2a6; --accent-soft: #1e3530; --warn: #ec9a76; --warn-soft: #3a251c;
+      --bar: #5fc2a6; --bar-dim: #3c4a45; --bar-warn: #e0835c;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.6 ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  header.hero { padding: 72px 0 40px; border-bottom: 1px solid var(--line); }
+  .kicker { font: 600 13px/1.4 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.12; margin: 0 0 18px; letter-spacing: -.01em; }
+  h2 { font-size: clamp(23px, 4.4vw, 30px); line-height: 1.2; margin: 0 0 14px; }
+  h3 { font: 600 15px/1.4 ui-sans-serif, system-ui, sans-serif; margin: 22px 0 8px; }
+  p { margin: 0 0 14px; }
+  .lede { font-size: 20px; color: var(--muted); }
+  .answer {
+    margin: 30px 0 0; padding: 22px 22px 18px; background: var(--accent-soft); border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .answer .big { font-size: clamp(26px, 5vw, 34px); font-weight: 700; margin: 0 0 6px; }
+  .sans { font-family: ui-sans-serif, system-ui, sans-serif; }
+  section.step { padding: 48px 0 8px; border-bottom: 1px solid var(--line); }
+  .stepno { font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+  .cost {
+    display: inline-flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+    font: 600 14px/1.4 ui-sans-serif, system-ui, sans-serif;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; margin: 4px 0 18px;
+  }
+  .cost b { color: var(--accent); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 0 0 16px; }
+  .fail { border-left: 4px solid var(--warn); }
+  .fail strong { color: var(--warn); }
+  ul { padding-left: 22px; margin: 0 0 14px; }
+  li { margin: 0 0 6px; }
+  table { width: 100%; border-collapse: collapse; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; margin: 0 0 16px; }
+  .bars { font: 14px/1.3 ui-sans-serif, system-ui, sans-serif; margin: 8px 0 18px; }
+  .bar-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 10px; align-items: center; margin: 0 0 10px; }
+  .bar-label { color: var(--ink); }
+  .bar-label small { display: block; color: var(--muted); }
+  .bar-track { position: relative; height: 26px; }
+  .bar-fill { height: 100%; border-radius: 5px; background: var(--bar-dim); min-width: 3px; }
+  .bar-fill.pick { background: var(--bar); }
+  .bar-fill.costly { background: var(--bar-warn); }
+  .bar-val { position: absolute; top: 4px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note { color: var(--muted); font-size: 15px; }
+  .flow { display: grid; gap: 10px; margin: 6px 0 18px; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  .flow div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .flow b { display: block; margin-bottom: 2px; }
+  .total { padding: 48px 0; }
+  footer { padding: 28px 0 60px; color: var(--muted); font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Suraah · how we chose</p>
+    <h1>Choosing the model that reads Suraah's textbooks</h1>
+    <p class="lede">Suraah makes lesson plans from the school's own textbooks. To do that, a computer first has to read every page: the words, the sums, the Hindi, the pictures. This is the story of how we chose the AI model that does that reading, what we tried along the way, and what each step cost.</p>
+    <div class="answer">
+      <p class="kicker" style="margin-bottom:8px">The answer first</p>
+      <p class="big">Gemini 3.6 Flash, reading every page once.</p>
+      <p class="sans" style="margin:0">This is the model I would have picked, and the one the school chose. It costs about <b>Rs 160 to read a 150-page book</b>, once, when the book is added. That price is expected to double on 1 January 2027. It was the only model we tried that got hard Maths pages right without extra settings, and it never did worse than the cheaper model in the two blind checks.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="step"><div class="wrap">
+  <div class="stepno">Why it matters</div>
+  <h2>A misread sum lands in a teacher's plan</h2>
+  <p>A lesson plan is only as good as the page it was built from. If the reader turns "14 + 3" into "17 + 3", the plan teaches the wrong sum, and nobody notices until a teacher stands in front of a class. So the question was never "which model is cheapest?" It was <b>"which model reads our pages right, and tells us when it might not have?"</b></p>
+  <p>Our pages are hard. Some are scanned at an angle. Some are in Hindi. Grade 1 Maths has sums stacked in columns, three numbers high, with pictures around them. A model that reads a clean English paragraph well can still get these wrong.</p>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 1</div>
+  <h2>Ruling out the shortcuts</h2>
+  <div class="cost">Cost of this step: <b>Rs 0</b> <span class="note">(reading official terms and price pages)</span></div>
+  <p>Two cheaper paths were looked at first and set aside:</p>
+  <ul>
+    <li><b>Free text-only models.</b> They read text a computer has already pulled out of a PDF. Scanned pages and Hindi often have no such text, so they had nothing to read.</li>
+    <li><b>The school's ChatGPT subscription.</b> It looked free, since the school already pays for it. But OpenAI's terms do not allow an account to be used by a program on behalf of others, so the school's account could be suspended. We chose a proper paid API key instead.</li>
+  </ul>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 2</div>
+  <h2>Building an answer key</h2>
+  <div class="cost">Cost of this step: <b>no separate bill</b> <span class="note">(run on our existing Claude plan)</span></div>
+  <p>You cannot judge a reader without knowing what each page really says. So before testing any model, we made an answer key.</p>
+  <p>Two Claude models, Sonnet and Opus, each read <b>3,306 pages from 19 books</b> on their own. Where both readings matched almost word for word, the page was taken as settled: that was <b>2,876 pages</b>. On the <b>430 pages</b> where they disagreed, Opus took a careful second look, page by page, and settled each one. That second look alone used 172 small AI runs and about 11 million tokens.</p>
+  <p class="note">A token is a small piece of a word. AI services charge by the number of tokens they read and write.</p>
+  <p>The pages where two good readers disagreed turned out to be exactly the pages worth testing on. They became our <b>"tricky pages"</b>.</p>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 3</div>
+  <h2>Trying the cheapest model on a whole book</h2>
+  <div class="cost">Cost of this step: <b>about Rs 70</b> <span class="note">(102 pages, read three times by two cheap models)</span></div>
+  <p>Our first choice was the cheapest Gemini that reads pictures: <b>Gemini 3.5 Flash-Lite</b>, at about Rs 40 a book. We ran it, and the older 3.1 Flash-Lite, on the whole Grade 1 Maths book (102 scanned pages), and compared the result with the answer key.</p>
+  <div class="card fail">
+    <p><strong>What went wrong.</strong> On one page of stacked sums, 3.5 Flash-Lite got <b>all 35 sums wrong</b>, and it did not mark any of them as unsure. It also stopped reading a contents page after two lines, and dropped Hindi words on Grade 1 pages.</p>
+    <p style="margin:0">The silence is the dangerous part. A model that says "I'm not sure" can be checked. A model that is confidently wrong passes straight into a plan.</p>
+  </div>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 4</div>
+  <h2>Can better instructions, or more thinking, fix it?</h2>
+  <div class="cost">Cost of this step: <b>about Rs 35</b> <span class="note">(the three hardest Maths pages, five ways)</span></div>
+  <p>Before paying for a bigger model, we tried to fix the cheap one. We rewrote the reading instructions (version 2: how to write sums, how to keep columns, what to mark as unsure), and we tried turning on "thinking", where the model works through the page before answering.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Model and setting</th><th>Result on the 3 hardest pages</th><th class="num">Seconds a page</th><th class="num">Rs per 150 pages</th></tr></thead>
+    <tbody>
+      <tr><td>3.5 Flash-Lite, new instructions</td><td>Stacked sums still wrong</td><td class="num">1.5</td><td class="num">about 45</td></tr>
+      <tr><td>3.5 Flash-Lite, thinking on</td><td>Two divisions wrong; worked examples summarised instead of read</td><td class="num">6</td><td class="num">about 210</td></tr>
+      <tr><td>3.1 Flash-Lite, thinking on</td><td>Better, but very slow</td><td class="num">39</td><td class="num">about 1,250</td></tr>
+      <tr><td><b>3.6 Flash, normal setting</b></td><td><b>Read all three pages fully right</b></td><td class="num">8</td><td class="num"><b>about 215</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">The figures come from the trial's own token counts, at the published prices for 2026 and about Rs 86 to the dollar. Costs per page vary with how busy the page is; these hard Maths pages cost more than an average page.</p>
+  <p>Better instructions did not fix the stacked sums. Thinking helped a little, but made the cheap models slower and, in one case, the most expensive option of all. The one model that simply got it right was <b>Gemini 3.6 Flash</b>.</p>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 5</div>
+  <h2>A fair contest on 48 tricky pages</h2>
+  <div class="cost">Cost of this step: <b>about Rs 60</b> <span class="note">(48 pages, read by both models)</span></div>
+  <p>Three pages could be luck. So we picked <b>48 tricky pages</b> from six books: Hindi for Grades 1 and 6, English, Maths, a scanned EVS book and Science. Both 3.5 Flash-Lite and 3.6 Flash read every one, with the same new instructions.</p>
+  <h3>Measured against the answer key</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th></th><th class="num">3.5 Flash-Lite</th><th class="num">3.6 Flash</th></tr></thead>
+    <tbody>
+      <tr><td>How close the words were (1.00 is identical)</td><td class="num">0.84</td><td class="num">0.84</td></tr>
+      <tr><td>Share of numbers read right</td><td class="num">72%</td><td class="num"><b>81%</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>On words alone, the two were level. The difference was in the numbers, which is exactly where a mistake does the most harm in a Maths plan.</p>
+  <h3>Checked by a person, blind</h3>
+  <p>Scores only go so far. So the school looked at the readings side by side, twice, without being told which model wrote which. In both checks, <b>3.6 Flash was judged better or equal on every page</b>.</p>
+  <div class="card fail">
+    <p style="margin:0"><strong>Its one failure.</strong> On one scanned EVS page, 3.6 Flash got stuck and repeated the same block about 70 times. That is easy to spot by length, so the app now checks every reading for repeats and reads the page again if it finds them.</p>
+  </div>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 6</div>
+  <h2>The choice, and what it costs</h2>
+  <div class="cost">Cost to read a 150-page book: <b>about Rs 160</b> <span class="note">(once, when the book is added)</span></div>
+  <div class="bars" role="img" aria-label="Rupees to read a 150-page book: 3.1 Flash-Lite about 30, 3.5 Flash-Lite about 40, 3.6 Flash about 160 now and about 320 from 2027, 3.1 Flash-Lite with thinking about 1,250.">
+    <div class="bar-row"><div class="bar-label">3.1 Flash-Lite<small>misread pages</small></div><div class="bar-track"><div class="bar-fill" style="width:2.4%"></div><span class="bar-val" style="left:calc(2.4% + 8px)">Rs 30</span></div></div>
+    <div class="bar-row"><div class="bar-label">3.5 Flash-Lite<small>silent wrong sums</small></div><div class="bar-track"><div class="bar-fill" style="width:3.2%"></div><span class="bar-val" style="left:calc(3.2% + 8px)">Rs 40</span></div></div>
+    <div class="bar-row"><div class="bar-label"><b>3.6 Flash</b><small>chosen, 2026 price</small></div><div class="bar-track"><div class="bar-fill pick" style="width:12.8%"></div><span class="bar-val" style="left:calc(12.8% + 8px)">Rs 160</span></div></div>
+    <div class="bar-row"><div class="bar-label">3.6 Flash<small>from 1 Jan 2027</small></div><div class="bar-track"><div class="bar-fill pick" style="width:25.6%;opacity:.55"></div><span class="bar-val" style="left:calc(25.6% + 8px)">Rs 320</span></div></div>
+    <div class="bar-row"><div class="bar-label">3.1 Flash-Lite<small>with thinking</small></div><div class="bar-track"><div class="bar-fill costly" style="width:100%"></div><span class="bar-val" style="right:8px;color:#fff">Rs 1,250</span></div></div>
+  </div>
+  <p>We also weighed a mix: let the cheap model read every page and send only the "hard kinds" of page to 3.6 Flash. We said no. The cheap model's mistakes came on many kinds of page and gave no warning, so a rule choosing which pages are hard would miss some. The saving would be about Rs 120 a book, paid once. That is small next to one wrong sum in a teacher's plan.</p>
+  <p>Reading the whole library of 22 books once, at about 150 pages each, comes to roughly <b>Rs 3,500</b> at today&rsquo;s price.</p>
+</div></section>
+
+<section class="step"><div class="wrap">
+  <div class="stepno">Step 7</div>
+  <h2>One reading, and an honest flag</h2>
+  <div class="cost">Running cost: <b>each page is paid for once</b></div>
+  <p>The answer key was built with two readers. We did not copy that into the app: one careful model is enough, and two would double the bill. Instead, each page gets a different kind of second opinion, depending on what it is:</p>
+  <div class="flow">
+    <div><b>Typed pages with real text in the PDF</b>The model's reading is compared with the PDF's own text. If they disagree, the page is flagged for a person.</div>
+    <div><b>Scanned, Hindi or unclear pages</b>There is nothing to compare against, so the page is marked "not yet checked by a person". Anyone can open it, check it against the picture, and correct it.</div>
+    <div><b>Plans are never held up</b>Flagged pages can still be used for planning while they wait. The flag tells the teacher how sure we are.</div>
+  </div>
+  <p>The reading is stored. When a teacher makes a plan, Suraah uses the stored words and never sends the book to the AI again. A book is read, and paid for, once.</p>
+</div></section>
+
+<section class="total"><div class="wrap">
+  <h2>What the whole search cost</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Step</th><th class="num">Cost</th></tr></thead>
+    <tbody>
+      <tr><td>1. Ruling out the shortcuts</td><td class="num">Rs 0</td></tr>
+      <tr><td>2. The answer key (Sonnet and Opus, 3,306 pages)</td><td class="num">existing Claude plan</td></tr>
+      <tr><td>3. Cheapest models on a whole book</td><td class="num">about Rs 70</td></tr>
+      <tr><td>4. Instructions and thinking, hardest pages</td><td class="num">about Rs 35</td></tr>
+      <tr><td>5. The 48 tricky pages</td><td class="num">about Rs 60</td></tr>
+      <tr><td><b>All Gemini testing together</b></td><td class="num"><b>about Rs 170</b></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>For about the price of reading one book, we tested five ways of reading on real pages from six books, found a silent failure before any teacher saw it, and chose the model on evidence rather than on its price tag.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  Suraah, December 2026. Figures come from the trial's recorded token counts and Google's published Gemini prices for 2026; rupee amounts are rounded, at about Rs 86 to the dollar. No textbook pages are reproduced here.
+</div></footer>
+</body>
+</html>
