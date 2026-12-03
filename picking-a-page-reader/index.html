@@ -5,203 +5,201 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Choosing Suraah's Page Reader</title>
 <meta name="description" content="How Suraah chose the AI model that reads textbook pages: what was tried, what each step cost, and why Gemini 3.6 Flash won.">
+<meta name="theme-color" content="#2254c5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #fbfaf7; --surface: #ffffff; --ink: #1d1d1b; --muted: #5f5d57; --line: #e4e1d9;
-    --accent: #1f6f5c; --accent-soft: #e3f1ec; --warn: #a4451f; --warn-soft: #f8e7df;
-    --bar: #1f6f5c; --bar-dim: #b9c9c2; --bar-warn: #c8643a;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #151614; --surface: #1d1f1c; --ink: #ecebe6; --muted: #a8a69e; --line: #2f322e;
-      --accent: #5fc2a6; --accent-soft: #1e3530; --warn: #ec9a76; --warn-soft: #3a251c;
-      --bar: #5fc2a6; --bar-dim: #3c4a45; --bar-warn: #e0835c;
-    }
+    color-scheme: light;
+    --blue: #2254c5; --navy: #093f86; --sky: #bfe8ff; --sky-wash: #eaf4fd; --mist: #b6cff1;
+    --green: #1a8452; --green-text: #146b42; --green-wash: #e5f3ec;
+    --amber: #c27a12; --amber-text: #8a5300; --amber-wash: #fdf3e2;
+    --paper: #f7f7f4; --surface: #ffffff; --line: #e3e3de; --ink: #1b2430; --ink-soft: #4d5866;
+    --display: "Jost", "Poppins", system-ui, sans-serif;
+    --body: "Poppins", system-ui, sans-serif;
+    --radius: 20px;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 17px/1.6 ui-serif, Georgia, "Iowan Old Style", "Times New Roman", serif;
-  }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-  header.hero { padding: 72px 0 40px; border-bottom: 1px solid var(--line); }
-  .kicker { font: 600 13px/1.4 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
-  h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.12; margin: 0 0 18px; letter-spacing: -.01em; }
-  h2 { font-size: clamp(23px, 4.4vw, 30px); line-height: 1.2; margin: 0 0 14px; }
-  h3 { font: 600 15px/1.4 ui-sans-serif, system-ui, sans-serif; margin: 22px 0 8px; }
-  p { margin: 0 0 14px; }
-  .lede { font-size: 20px; color: var(--muted); }
-  .answer {
-    margin: 30px 0 0; padding: 22px 22px 18px; background: var(--accent-soft); border-radius: 14px;
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  }
-  .answer .big { font-size: clamp(26px, 5vw, 34px); font-weight: 700; margin: 0 0 6px; }
-  .sans { font-family: ui-sans-serif, system-ui, sans-serif; }
-  section.step { padding: 48px 0 8px; border-bottom: 1px solid var(--line); }
-  .stepno { font: 700 13px/1 ui-sans-serif, system-ui, sans-serif; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
-  .cost {
-    display: inline-flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
-    font: 600 14px/1.4 ui-sans-serif, system-ui, sans-serif;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; margin: 4px 0 18px;
-  }
-  .cost b { color: var(--accent); }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 0 0 16px; }
-  .fail { border-left: 4px solid var(--warn); }
-  .fail strong { color: var(--warn); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--body); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 16px; }
+  h1, h2 { font-family: var(--display); color: var(--blue); margin: 0; text-wrap: balance; }
+  h1 { font-weight: 300; font-size: clamp(2.3rem, 1.4rem + 4vw, 4rem); line-height: 1.08; letter-spacing: -.01em; }
+  h2 { font-weight: 400; font-size: clamp(1.7rem, 1.2rem + 2.2vw, 2.5rem); line-height: 1.15; }
+  h3 { font-family: var(--display); font-weight: 500; font-size: 1.2rem; margin: 26px 0 6px; }
+  p { margin: 0 0 14px; text-wrap: pretty; }
+  b, strong { font-weight: 600; }
+  .mark { font-family: var(--display); font-weight: 600; font-size: 1.6rem; color: var(--blue); line-height: 1; margin: 0; }
+
+  /* Hero */
+  .hero { position: relative; background: var(--sky-wash); overflow: hidden; }
+  #pages3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .hero .wrap { position: relative; padding-top: 36px; padding-bottom: 56px; pointer-events: none; }
+  .hero .wrap > * { pointer-events: auto; }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 64px; }
+  .tag { font-size: .8rem; font-weight: 500; color: var(--navy); background: var(--surface); padding: 4px 12px; border-radius: 999px; }
+  .lede { font-size: 1.12rem; color: var(--ink-soft); max-width: 36em; margin-top: 18px; }
+  .hero h1, .hero .lede { max-width: 15em; }
+  .hero .lede { max-width: 31em; }
+
+  /* Rough-drawn boxes: content sits above an SVG frame drawn by rough.js */
+  .sketch { position: relative; padding: 22px 24px; margin: 0 0 18px; }
+  .sketch > svg.frame { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+  .sketch > :not(svg) { position: relative; z-index: 1; }
+  .answer { margin-top: 34px; background: transparent; }
+  .answer .big { font-family: var(--display); font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.2rem); font-weight: 500; color: var(--navy); line-height: 1.2; margin: 4px 0 10px; }
+  .eyebrow { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--green-text); margin: 0; }
+
+  section.step { padding: 56px 0 18px; }
+  .step-head { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .step-num { width: 64px; height: 64px; display: block; }
+  .stepno { font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 2px; }
+  .cost { display: inline-block; font-size: .9rem; margin: 4px 0 18px; padding: 8px 16px; }
+  .cost b { color: var(--green-text); }
+  .muted { color: var(--ink-soft); }
+  .small { font-size: .88rem; }
   ul { padding-left: 22px; margin: 0 0 14px; }
-  li { margin: 0 0 6px; }
-  table { width: 100%; border-collapse: collapse; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; }
-  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; }
-  td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  li { margin: 0 0 8px; }
+  .fail b.lead { color: var(--amber-text); }
+  .chart { width: 100%; display: block; margin: 6px 0 14px; overflow: visible; }
+  .chart text { font-family: var(--body); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-soft); font-weight: 500; font-size: .8rem; }
+  .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .scroll { overflow-x: auto; margin: 0 0 16px; }
-  .bars { font: 14px/1.3 ui-sans-serif, system-ui, sans-serif; margin: 8px 0 18px; }
-  .bar-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 10px; align-items: center; margin: 0 0 10px; }
-  .bar-label { color: var(--ink); }
-  .bar-label small { display: block; color: var(--muted); }
-  .bar-track { position: relative; height: 26px; }
-  .bar-fill { height: 100%; border-radius: 5px; background: var(--bar-dim); min-width: 3px; }
-  .bar-fill.pick { background: var(--bar); }
-  .bar-fill.costly { background: var(--bar-warn); }
-  .bar-val { position: absolute; top: 4px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .note { color: var(--muted); font-size: 15px; }
-  .flow { display: grid; gap: 10px; margin: 6px 0 18px; font: 15px/1.45 ui-sans-serif, system-ui, sans-serif; }
-  .flow div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .flow b { display: block; margin-bottom: 2px; }
-  .total { padding: 48px 0; }
-  footer { padding: 28px 0 60px; color: var(--muted); font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  tr.pick td { color: var(--navy); font-weight: 600; }
+
+  #key3d-wrap { position: relative; height: 340px; margin: 10px 0 8px; border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+  #key3d { width: 100%; height: 100%; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: .88rem; color: var(--ink-soft); margin: 0 0 16px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  .flow { display: grid; gap: 4px; margin: 8px 0 18px; }
+  .flow .sketch { margin: 0; }
+  .flow svg.arrow { display: block; width: 40px; height: 34px; margin: 0 auto; }
+
+  .total { padding: 56px 0 28px; }
+  footer { padding: 24px 0 64px; color: var(--ink-soft); font-size: .85rem; }
+  footer .mark { font-size: 1.2rem; margin-bottom: 8px; }
+  @media (max-width: 520px) { .step-head { grid-template-columns: 48px 1fr; } .step-num { width: 48px; height: 48px; } .sketch { padding: 18px 18px; } }
 </style>
 </head>
 <body>
 <header class="hero">
+  <canvas id="pages3d" aria-hidden="true"></canvas>
   <div class="wrap">
-    <p class="kicker">Suraah · how we chose</p>
-    <h1>Choosing the model that reads Suraah's textbooks</h1>
-    <p class="lede">Suraah makes lesson plans from the school's own textbooks. To do that, a computer first has to read every page: the words, the sums, the Hindi, the pictures. This is the story of how we chose the AI model that does that reading, what we tried along the way, and what each step cost.</p>
-    <div class="answer">
-      <p class="kicker" style="margin-bottom:8px">The answer first</p>
+    <div class="hero-top">
+      <p class="mark" aria-label="Suraah"><span aria-hidden="true">Su<span lang="hi">राह</span></span></p>
+      <span class="tag">How we chose</span>
+    </div>
+    <h1>Choosing the model that reads our textbooks</h1>
+    <p class="lede">Suraah makes lesson plans from the school's own textbooks. First, a computer has to read every page: the words, the sums, the Hindi, the pictures. This is how we chose the AI model that does that reading, what we tried, and what each step cost.</p>
+    <div class="sketch answer" data-frame="answer">
+      <p class="eyebrow">The answer first</p>
       <p class="big">Gemini 3.6 Flash, reading every page once.</p>
-      <p class="sans" style="margin:0">This is the model I would have picked, and the one the school chose. It costs about <b>Rs 160 to read a 150-page book</b>, once, when the book is added. That price is expected to double on 1 January 2027. It was the only model we tried that got hard Maths pages right without extra settings, and it never did worse than the cheaper model in the two blind checks.</p>
+      <p style="margin:0">This is the model I would have picked, and the one the school chose. It costs about <b>Rs 160 to read a 150-page book</b>, once, when the book is added; the price is expected to double on 1 January 2027. It was the only model we tried that got hard Maths pages right without extra settings, and it never did worse than the cheaper model in two blind checks.</p>
     </div>
   </div>
 </header>
 
 <main>
 <section class="step"><div class="wrap">
-  <div class="stepno">Why it matters</div>
-  <h2>A misread sum lands in a teacher's plan</h2>
-  <p>A lesson plan is only as good as the page it was built from. If the reader turns "14 + 3" into "17 + 3", the plan teaches the wrong sum, and nobody notices until a teacher stands in front of a class. So the question was never "which model is cheapest?" It was <b>"which model reads our pages right, and tells us when it might not have?"</b></p>
-  <p>Our pages are hard. Some are scanned at an angle. Some are in Hindi. Grade 1 Maths has sums stacked in columns, three numbers high, with pictures around them. A model that reads a clean English paragraph well can still get these wrong.</p>
+  <div class="step-head"><svg class="step-num" data-num="!" aria-hidden="true"></svg><div><p class="stepno">Why it matters</p><h2>A misread sum lands in a teacher's plan</h2></div></div>
+  <p>A lesson plan is only as good as the page it was built from. If the reader turns "14 + 3" into "17 + 3", the plan teaches the wrong sum, and nobody notices until a teacher is in front of a class. So the question was never "which model is cheapest?" It was <b>"which model reads our pages right, and tells us when it might not have?"</b></p>
+  <p>Our pages are hard. Some are scanned at an angle. Some are in Hindi. Grade 1 Maths has sums stacked in columns, three numbers high, with pictures around them.</p>
+  <svg class="chart" id="stacked" height="170" role="img" aria-label="A stacked sum drawn by hand: 14 plus 21 plus 3, the kind of page the cheap model misread."></svg>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 1</div>
-  <h2>Ruling out the shortcuts</h2>
-  <div class="cost">Cost of this step: <b>Rs 0</b> <span class="note">(reading official terms and price pages)</span></div>
-  <p>Two cheaper paths were looked at first and set aside:</p>
+  <div class="step-head"><svg class="step-num" data-num="1" aria-hidden="true"></svg><div><p class="stepno">Step 1</p><h2>Ruling out the shortcuts</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Cost of this step: <b>Rs 0</b> <span class="muted">(reading official terms and price pages)</span></div>
   <ul>
-    <li><b>Free text-only models.</b> They read text a computer has already pulled out of a PDF. Scanned pages and Hindi often have no such text, so they had nothing to read.</li>
-    <li><b>The school's ChatGPT subscription.</b> It looked free, since the school already pays for it. But OpenAI's terms do not allow an account to be used by a program on behalf of others, so the school's account could be suspended. We chose a proper paid API key instead.</li>
+    <li><b>Free text-only models.</b> They read text a computer has already pulled out of a PDF. Scanned pages and Hindi often have no such text, so there was nothing to read.</li>
+    <li><b>The school's ChatGPT subscription.</b> It looked free, since the school already pays for it. But OpenAI's terms do not allow an account to be used by a program on behalf of others, so the account could be suspended. We chose a proper paid API key instead.</li>
   </ul>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 2</div>
-  <h2>Building an answer key</h2>
-  <div class="cost">Cost of this step: <b>no separate bill</b> <span class="note">(run on our existing Claude plan)</span></div>
+  <div class="step-head"><svg class="step-num" data-num="2" aria-hidden="true"></svg><div><p class="stepno">Step 2</p><h2>Building an answer key</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Cost of this step: <b>no separate bill</b> <span class="muted">(run on our existing Claude plan)</span></div>
   <p>You cannot judge a reader without knowing what each page really says. So before testing any model, we made an answer key.</p>
-  <p>Two Claude models, Sonnet and Opus, each read <b>3,306 pages from 19 books</b> on their own. Where both readings matched almost word for word, the page was taken as settled: that was <b>2,876 pages</b>. On the <b>430 pages</b> where they disagreed, Opus took a careful second look, page by page, and settled each one. That second look alone used 172 small AI runs and about 11 million tokens.</p>
-  <p class="note">A token is a small piece of a word. AI services charge by the number of tokens they read and write.</p>
-  <p>The pages where two good readers disagreed turned out to be exactly the pages worth testing on. They became our <b>"tricky pages"</b>.</p>
+  <p>Two Claude models, Sonnet and Opus, each read <b>3,306 pages from 19 books</b> on their own. Where both readings matched almost word for word, the page was settled: <b>2,876 pages</b>. On the <b>430 pages</b> where they disagreed, Opus took a careful second look and settled each one. That second look alone took 172 small AI runs and about 11 million tokens.</p>
+  <div id="key3d-wrap"><canvas id="key3d" role="img" aria-label="3,306 small tiles, one per page: 2,876 blue where the two readers agreed, 430 amber where they disagreed."></canvas></div>
+  <div class="legend"><span><i style="background:var(--blue)"></i>2,876 pages, both readers agreed</span><span><i style="background:var(--amber)"></i>430 pages, they disagreed</span></div>
+  <p class="muted small">A token is a small piece of a word. AI services charge by the number of tokens they read and write.</p>
+  <p>The pages where two good readers disagreed were exactly the pages worth testing on. They became our <b>"tricky pages"</b>.</p>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 3</div>
-  <h2>Trying the cheapest model on a whole book</h2>
-  <div class="cost">Cost of this step: <b>about Rs 70</b> <span class="note">(102 pages, read three times by two cheap models)</span></div>
-  <p>Our first choice was the cheapest Gemini that reads pictures: <b>Gemini 3.5 Flash-Lite</b>, at about Rs 40 a book. We ran it, and the older 3.1 Flash-Lite, on the whole Grade 1 Maths book (102 scanned pages), and compared the result with the answer key.</p>
-  <div class="card fail">
-    <p><strong>What went wrong.</strong> On one page of stacked sums, 3.5 Flash-Lite got <b>all 35 sums wrong</b>, and it did not mark any of them as unsure. It also stopped reading a contents page after two lines, and dropped Hindi words on Grade 1 pages.</p>
+  <div class="step-head"><svg class="step-num" data-num="3" aria-hidden="true"></svg><div><p class="stepno">Step 3</p><h2>Trying the cheapest model on a whole book</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Cost of this step: <b>about Rs 70</b> <span class="muted">(102 pages, read three times by two cheap models)</span></div>
+  <p>Our first choice was the cheapest Gemini that reads pictures: <b>Gemini 3.5 Flash-Lite</b>, at about Rs 40 a book. We ran it, and the older 3.1 Flash-Lite, on the whole Grade 1 Maths book (102 scanned pages), and compared each reading with the answer key.</p>
+  <div class="sketch fail" data-frame="amber">
+    <p><b class="lead">What went wrong.</b> On one page of stacked sums, 3.5 Flash-Lite got <b>all 35 sums wrong</b>, and marked none of them as unsure. It also stopped reading a contents page after two lines, and dropped Hindi words on Grade 1 pages.</p>
+    <svg class="chart" id="sums35" height="120" role="img" aria-label="35 sums on one page, every one crossed out as wrong, none marked unsure." style="margin:0 0 10px"></svg>
     <p style="margin:0">The silence is the dangerous part. A model that says "I'm not sure" can be checked. A model that is confidently wrong passes straight into a plan.</p>
   </div>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 4</div>
-  <h2>Can better instructions, or more thinking, fix it?</h2>
-  <div class="cost">Cost of this step: <b>about Rs 35</b> <span class="note">(the three hardest Maths pages, five ways)</span></div>
-  <p>Before paying for a bigger model, we tried to fix the cheap one. We rewrote the reading instructions (version 2: how to write sums, how to keep columns, what to mark as unsure), and we tried turning on "thinking", where the model works through the page before answering.</p>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Model and setting</th><th>Result on the 3 hardest pages</th><th class="num">Seconds a page</th><th class="num">Rs per 150 pages</th></tr></thead>
+  <div class="step-head"><svg class="step-num" data-num="4" aria-hidden="true"></svg><div><p class="stepno">Step 4</p><h2>Can better instructions, or more thinking, fix it?</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Cost of this step: <b>about Rs 35</b> <span class="muted">(the three hardest Maths pages, five ways)</span></div>
+  <p>Before paying for a bigger model, we tried to fix the cheap one. We rewrote the reading instructions (how to write sums, keep columns, mark what is unsure), and tried turning on "thinking", where the model works through the page before it answers.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Model and setting</th><th>On the 3 hardest pages</th><th class="num">Seconds a page</th><th class="num">Rs per 150 pages</th></tr></thead>
     <tbody>
       <tr><td>3.5 Flash-Lite, new instructions</td><td>Stacked sums still wrong</td><td class="num">1.5</td><td class="num">about 45</td></tr>
-      <tr><td>3.5 Flash-Lite, thinking on</td><td>Two divisions wrong; worked examples summarised instead of read</td><td class="num">6</td><td class="num">about 210</td></tr>
+      <tr><td>3.5 Flash-Lite, thinking on</td><td>Two divisions wrong; worked examples summarised, not read</td><td class="num">6</td><td class="num">about 210</td></tr>
       <tr><td>3.1 Flash-Lite, thinking on</td><td>Better, but very slow</td><td class="num">39</td><td class="num">about 1,250</td></tr>
-      <tr><td><b>3.6 Flash, normal setting</b></td><td><b>Read all three pages fully right</b></td><td class="num">8</td><td class="num"><b>about 215</b></td></tr>
+      <tr class="pick"><td>3.6 Flash, normal setting</td><td>All three pages fully right</td><td class="num">8</td><td class="num">about 215</td></tr>
     </tbody>
-  </table>
-  </div>
-  <p class="note">The figures come from the trial's own token counts, at the published prices for 2026 and about Rs 86 to the dollar. Costs per page vary with how busy the page is; these hard Maths pages cost more than an average page.</p>
-  <p>Better instructions did not fix the stacked sums. Thinking helped a little, but made the cheap models slower and, in one case, the most expensive option of all. The one model that simply got it right was <b>Gemini 3.6 Flash</b>.</p>
+  </table></div>
+  <p class="muted small">From the trial's own token counts, at Google's published 2026 prices and about Rs 86 to the dollar. These busy Maths pages cost more than an average page.</p>
+  <p>Better instructions did not fix the stacked sums. Thinking helped a little, but made the cheap models slower and, in one case, the most expensive choice of all. The one model that simply got it right was <b>Gemini 3.6 Flash</b>.</p>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 5</div>
-  <h2>A fair contest on 48 tricky pages</h2>
-  <div class="cost">Cost of this step: <b>about Rs 60</b> <span class="note">(48 pages, read by both models)</span></div>
-  <p>Three pages could be luck. So we picked <b>48 tricky pages</b> from six books: Hindi for Grades 1 and 6, English, Maths, a scanned EVS book and Science. Both 3.5 Flash-Lite and 3.6 Flash read every one, with the same new instructions.</p>
+  <div class="step-head"><svg class="step-num" data-num="5" aria-hidden="true"></svg><div><p class="stepno">Step 5</p><h2>A fair contest on 48 tricky pages</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Cost of this step: <b>about Rs 60</b> <span class="muted">(48 pages, read by both models)</span></div>
+  <p>Three pages could be luck. So we took <b>48 tricky pages</b> from six books: Hindi for Grades 1 and 6, English, Maths, a scanned EVS book and Science. Both models read every one, with the same new instructions.</p>
   <h3>Measured against the answer key</h3>
-  <div class="scroll">
-  <table>
-    <thead><tr><th></th><th class="num">3.5 Flash-Lite</th><th class="num">3.6 Flash</th></tr></thead>
-    <tbody>
-      <tr><td>How close the words were (1.00 is identical)</td><td class="num">0.84</td><td class="num">0.84</td></tr>
-      <tr><td>Share of numbers read right</td><td class="num">72%</td><td class="num"><b>81%</b></td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p>On words alone, the two were level. The difference was in the numbers, which is exactly where a mistake does the most harm in a Maths plan.</p>
+  <svg class="chart" id="contest" height="190" role="img" aria-label="Words matched the answer key equally well for both models, 0.84. Numbers read right: 3.5 Flash-Lite 72 percent, 3.6 Flash 81 percent."></svg>
+  <p>On words alone, the two were level. The difference was in the numbers, exactly where a mistake does the most harm in a Maths plan.</p>
   <h3>Checked by a person, blind</h3>
-  <p>Scores only go so far. So the school looked at the readings side by side, twice, without being told which model wrote which. In both checks, <b>3.6 Flash was judged better or equal on every page</b>.</p>
-  <div class="card fail">
-    <p style="margin:0"><strong>Its one failure.</strong> On one scanned EVS page, 3.6 Flash got stuck and repeated the same block about 70 times. That is easy to spot by length, so the app now checks every reading for repeats and reads the page again if it finds them.</p>
+  <p>Scores only go so far. So the school compared the readings side by side, twice, without being told which model wrote which. In both checks, <b>3.6 Flash was judged better or equal on every page</b>.</p>
+  <div class="sketch fail" data-frame="amber">
+    <p style="margin:0"><b class="lead">Its one failure.</b> On one scanned EVS page, 3.6 Flash got stuck and repeated the same block about 70 times. That is easy to spot by length, so the app now checks every reading for repeats and reads the page again when it finds them.</p>
   </div>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 6</div>
-  <h2>The choice, and what it costs</h2>
-  <div class="cost">Cost to read a 150-page book: <b>about Rs 160</b> <span class="note">(once, when the book is added)</span></div>
-  <div class="bars" role="img" aria-label="Rupees to read a 150-page book: 3.1 Flash-Lite about 30, 3.5 Flash-Lite about 40, 3.6 Flash about 160 now and about 320 from 2027, 3.1 Flash-Lite with thinking about 1,250.">
-    <div class="bar-row"><div class="bar-label">3.1 Flash-Lite<small>misread pages</small></div><div class="bar-track"><div class="bar-fill" style="width:2.4%"></div><span class="bar-val" style="left:calc(2.4% + 8px)">Rs 30</span></div></div>
-    <div class="bar-row"><div class="bar-label">3.5 Flash-Lite<small>silent wrong sums</small></div><div class="bar-track"><div class="bar-fill" style="width:3.2%"></div><span class="bar-val" style="left:calc(3.2% + 8px)">Rs 40</span></div></div>
-    <div class="bar-row"><div class="bar-label"><b>3.6 Flash</b><small>chosen, 2026 price</small></div><div class="bar-track"><div class="bar-fill pick" style="width:12.8%"></div><span class="bar-val" style="left:calc(12.8% + 8px)">Rs 160</span></div></div>
-    <div class="bar-row"><div class="bar-label">3.6 Flash<small>from 1 Jan 2027</small></div><div class="bar-track"><div class="bar-fill pick" style="width:25.6%;opacity:.55"></div><span class="bar-val" style="left:calc(25.6% + 8px)">Rs 320</span></div></div>
-    <div class="bar-row"><div class="bar-label">3.1 Flash-Lite<small>with thinking</small></div><div class="bar-track"><div class="bar-fill costly" style="width:100%"></div><span class="bar-val" style="right:8px;color:#fff">Rs 1,250</span></div></div>
-  </div>
-  <p>We also weighed a mix: let the cheap model read every page and send only the "hard kinds" of page to 3.6 Flash. We said no. The cheap model's mistakes came on many kinds of page and gave no warning, so a rule choosing which pages are hard would miss some. The saving would be about Rs 120 a book, paid once. That is small next to one wrong sum in a teacher's plan.</p>
-  <p>Reading the whole library of 22 books once, at about 150 pages each, comes to roughly <b>Rs 3,500</b> at today&rsquo;s price.</p>
+  <div class="step-head"><svg class="step-num" data-num="6" aria-hidden="true"></svg><div><p class="stepno">Step 6</p><h2>The choice, and what it costs</h2></div></div>
+  <div class="sketch cost" data-frame="pill">To read a 150-page book: <b>about Rs 160</b> <span class="muted">(once, when the book is added)</span></div>
+  <svg class="chart" id="costs" height="300" role="img" aria-label="Rupees to read a 150-page book: 3.1 Flash-Lite about 30, 3.5 Flash-Lite about 40, 3.6 Flash about 160 now and about 320 from 2027, 3.1 Flash-Lite with thinking about 1,250."></svg>
+  <p>We also weighed a mix: let the cheap model read every page and send only the "hard kinds" of page to 3.6 Flash. We said no. The cheap model's mistakes came on many kinds of page and gave no warning, so a rule picking the hard pages would miss some. The saving would be about Rs 120 a book, paid once: small next to one wrong sum in a teacher's plan.</p>
+  <p>Reading the whole library of 22 books once, at about 150 pages each, comes to roughly <b>Rs 3,500</b> at today's price.</p>
 </div></section>
 
 <section class="step"><div class="wrap">
-  <div class="stepno">Step 7</div>
-  <h2>One reading, and an honest flag</h2>
-  <div class="cost">Running cost: <b>each page is paid for once</b></div>
-  <p>The answer key was built with two readers. We did not copy that into the app: one careful model is enough, and two would double the bill. Instead, each page gets a different kind of second opinion, depending on what it is:</p>
+  <div class="step-head"><svg class="step-num" data-num="7" aria-hidden="true"></svg><div><p class="stepno">Step 7</p><h2>One reading, and an honest flag</h2></div></div>
+  <div class="sketch cost" data-frame="pill">Running cost: <b>each page is paid for once</b></div>
+  <p>The answer key used two readers. The app does not: one careful model is enough, and two would double the bill. Instead, each page gets a second opinion that suits it:</p>
   <div class="flow">
-    <div><b>Typed pages with real text in the PDF</b>The model's reading is compared with the PDF's own text. If they disagree, the page is flagged for a person.</div>
-    <div><b>Scanned, Hindi or unclear pages</b>There is nothing to compare against, so the page is marked "not yet checked by a person". Anyone can open it, check it against the picture, and correct it.</div>
-    <div><b>Plans are never held up</b>Flagged pages can still be used for planning while they wait. The flag tells the teacher how sure we are.</div>
+    <div class="sketch" data-frame="blue"><h3 style="margin-top:0">Typed pages with real text in the PDF</h3><p style="margin:0">The model's reading is compared with the PDF's own text. If they disagree, the page is flagged for a person.</p></div>
+    <svg class="arrow" aria-hidden="true"></svg>
+    <div class="sketch" data-frame="amber"><h3 style="margin-top:0">Scanned, Hindi or unclear pages</h3><p style="margin:0">Nothing to compare against, so the page is marked "not yet checked by a person". Anyone can open it, check it against the picture, and correct it.</p></div>
+    <svg class="arrow" aria-hidden="true"></svg>
+    <div class="sketch" data-frame="green"><h3 style="margin-top:0">Plans are never held up</h3><p style="margin:0">Flagged pages can still be used for planning while they wait. The flag says how sure we are.</p></div>
   </div>
   <p>The reading is stored. When a teacher makes a plan, Suraah uses the stored words and never sends the book to the AI again. A book is read, and paid for, once.</p>
 </div></section>
 
 <section class="total"><div class="wrap">
   <h2>What the whole search cost</h2>
-  <div class="scroll">
-  <table>
+  <svg class="chart" id="journey" height="210" role="img" aria-label="Cost of each step: ruling out shortcuts Rs 0, answer key on the existing Claude plan, whole book about Rs 70, hardest pages about Rs 35, tricky pages about Rs 60. All Gemini testing together about Rs 170."></svg>
+  <div class="scroll"><table>
     <thead><tr><th>Step</th><th class="num">Cost</th></tr></thead>
     <tbody>
       <tr><td>1. Ruling out the shortcuts</td><td class="num">Rs 0</td></tr>
@@ -209,16 +207,241 @@
       <tr><td>3. Cheapest models on a whole book</td><td class="num">about Rs 70</td></tr>
       <tr><td>4. Instructions and thinking, hardest pages</td><td class="num">about Rs 35</td></tr>
       <tr><td>5. The 48 tricky pages</td><td class="num">about Rs 60</td></tr>
-      <tr><td><b>All Gemini testing together</b></td><td class="num"><b>about Rs 170</b></td></tr>
+      <tr class="pick"><td>All Gemini testing together</td><td class="num">about Rs 170</td></tr>
     </tbody>
-  </table>
-  </div>
+  </table></div>
   <p>For about the price of reading one book, we tested five ways of reading on real pages from six books, found a silent failure before any teacher saw it, and chose the model on evidence rather than on its price tag.</p>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  Suraah, December 2026. Figures come from the trial's recorded token counts and Google's published Gemini prices for 2026; rupee amounts are rounded, at about Rs 86 to the dollar. No textbook pages are reproduced here.
+  <p class="mark" aria-label="Suraah"><span aria-hidden="true">Su<span lang="hi">राह</span></span></p>
+  December 2026. Figures come from the trial's recorded token counts and Google's published Gemini prices for 2026; rupee amounts are rounded, at about Rs 86 to the dollar. No textbook pages are reproduced here.
 </div></footer>
+
+<script type="module">
+import rough from "https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+const C = { blue: "#2254c5", navy: "#093f86", sky: "#bfe8ff", mist: "#b6cff1", green: "#1a8452", greenText: "#146b42",
+  amber: "#c27a12", amberText: "#8a5300", amberWash: "#fdf3e2", greenWash: "#e5f3ec", skyWash: "#eaf4fd",
+  ink: "#1b2430", soft: "#4d5866", surface: "#ffffff" };
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+
+function clear(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+function text(svg, x, y, s, o = {}) {
+  const t = document.createElementNS(NS, "text");
+  t.setAttribute("x", x); t.setAttribute("y", y); t.textContent = s;
+  t.setAttribute("fill", o.fill || C.ink); t.setAttribute("font-size", o.size || 14);
+  t.setAttribute("font-weight", o.weight || 400); if (o.anchor) t.setAttribute("text-anchor", o.anchor);
+  if (o.family) t.setAttribute("font-family", o.family);
+  svg.appendChild(t); return t;
+}
+
+/* ---------- rough.js: frames, step numbers, arrows, charts ---------- */
+const FRAMES = {
+  answer: { stroke: C.blue, fill: C.surface, fillStyle: "solid", strokeWidth: 2 },
+  pill:   { stroke: C.mist, fill: C.surface, fillStyle: "solid", strokeWidth: 1.4 },
+  amber:  { stroke: C.amber, fill: C.amberWash, fillStyle: "solid", strokeWidth: 1.6 },
+  blue:   { stroke: C.blue, fill: C.skyWash, fillStyle: "solid", strokeWidth: 1.6 },
+  green:  { stroke: C.green, fill: C.greenWash, fillStyle: "solid", strokeWidth: 1.6 },
+};
+function drawFrames() {
+  document.querySelectorAll(".sketch").forEach((el, i) => {
+    let svg = el.querySelector(":scope > svg.frame");
+    if (!svg) { svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "frame"); svg.setAttribute("aria-hidden", "true"); el.prepend(svg); }
+    clear(svg);
+    const w = el.offsetWidth, h = el.offsetHeight, rc = rough.svg(svg);
+    const o = { ...FRAMES[el.dataset.frame || "pill"], roughness: 1.3, bowing: 1.2, seed: 11 + i };
+    svg.appendChild(rc.rectangle(3, 3, w - 6, h - 6, o));
+  });
+}
+function drawStepNums() {
+  document.querySelectorAll("svg.step-num").forEach((svg, i) => {
+    clear(svg); const s = svg.getBoundingClientRect().width || 64, rc = rough.svg(svg);
+    svg.setAttribute("viewBox", `0 0 ${s} ${s}`);
+    svg.appendChild(rc.circle(s / 2, s / 2, s - 8, { stroke: C.blue, strokeWidth: 2, fill: C.sky, fillStyle: "hachure", hachureGap: 5, fillWeight: 1.2, roughness: 1.4, seed: 40 + i }));
+    text(svg, s / 2, s / 2 + s * 0.17, svg.dataset.num, { size: s * 0.46, weight: 500, fill: C.navy, anchor: "middle", family: "Jost, Poppins, sans-serif" });
+  });
+}
+function drawArrows() {
+  document.querySelectorAll("svg.arrow").forEach((svg, i) => {
+    clear(svg); svg.setAttribute("viewBox", "0 0 40 34"); const rc = rough.svg(svg), o = { stroke: C.soft, strokeWidth: 1.6, roughness: 1.2, seed: 70 + i };
+    svg.appendChild(rc.line(20, 3, 20, 29, o)); svg.appendChild(rc.line(20, 30, 12, 21, o)); svg.appendChild(rc.line(20, 30, 28, 21, o));
+  });
+}
+function drawStacked() {
+  const svg = document.getElementById("stacked"); clear(svg);
+  const w = svg.clientWidth, rc = rough.svg(svg), x = Math.min(w / 2 - 40, 170);
+  svg.setAttribute("viewBox", `0 0 ${w} 170`);
+  svg.appendChild(rc.rectangle(x - 46, 8, 150, 152, { stroke: C.mist, fill: C.surface, fillStyle: "solid", roughness: 1.5, seed: 5 }));
+  const f = { size: 30, family: "Jost, sans-serif", anchor: "end", fill: C.navy };
+  text(svg, x + 70, 46, "14", f); text(svg, x + 70, 82, "21", f); text(svg, x + 70, 118, "3", f);
+  text(svg, x - 20, 118, "+", { ...f, anchor: "start" });
+  svg.appendChild(rc.line(x - 26, 128, x + 78, 130, { stroke: C.navy, strokeWidth: 2, seed: 6 }));
+  text(svg, x + 70, 154, "?", { ...f, fill: C.amber });
+  const nx = x + 130;
+  if (w - nx > 170) {
+    svg.appendChild(rc.curve([[nx, 70], [nx + 22, 60], [nx + 40, 72]], { stroke: C.soft, seed: 8 }));
+    text(svg, nx + 48, 64, "three numbers high,", { size: 14, fill: C.soft });
+    text(svg, nx + 48, 84, "with pictures around them", { size: 14, fill: C.soft });
+  }
+}
+function drawSums35() {
+  const svg = document.getElementById("sums35"); clear(svg);
+  const w = svg.clientWidth, rc = rough.svg(svg), cols = w < 420 ? 9 : 12, rows = Math.ceil(35 / cols);
+  const cw = w / cols, chh = 120 / rows; svg.setAttribute("viewBox", `0 0 ${w} 120`);
+  for (let k = 0; k < 35; k++) {
+    const cx = (k % cols) * cw + cw / 2, cy = Math.floor(k / cols) * chh + chh / 2, r = Math.min(cw, chh) * 0.32;
+    svg.appendChild(rc.rectangle(cx - r, cy - r, r * 2, r * 2, { stroke: C.mist, roughness: 1, seed: 100 + k }));
+    svg.appendChild(rc.line(cx - r * .7, cy - r * .7, cx + r * .7, cy + r * .7, { stroke: C.amber, strokeWidth: 2, seed: 200 + k }));
+    svg.appendChild(rc.line(cx + r * .7, cy - r * .7, cx - r * .7, cy + r * .7, { stroke: C.amber, strokeWidth: 2, seed: 300 + k }));
+  }
+}
+function hbars(svgId, rows, opts) {
+  const svg = document.getElementById(svgId); clear(svg);
+  const w = svg.clientWidth, h = +svg.getAttribute("height"), rc = rough.svg(svg);
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const narrow = w < 520, labelW = narrow ? 0 : opts.labelW, rowH = h / rows.length;
+  const barX = labelW, barMax = w - labelW - (narrow ? 70 : 90);
+  rows.forEach((r, i) => {
+    const y = i * rowH, bh = narrow ? rowH * 0.36 : rowH * 0.52, by = narrow ? y + rowH * 0.5 : y + (rowH - bh) / 2;
+    const ly = narrow ? y + rowH * 0.38 : y + rowH / 2 - 2;
+    text(svg, narrow ? 0 : 0, ly, r.label, { size: 14, weight: r.pick ? 600 : 500, fill: r.pick ? C.navy : C.ink });
+    if (r.note) text(svg, narrow ? Math.min(w - 4, 8 + r.label.length * 7.6) : 0, narrow ? ly : ly + 17, r.note, { size: 12, fill: C.soft });
+    const bw = Math.max(6, barMax * r.v / opts.max);
+    svg.appendChild(rc.rectangle(barX, by, bw, bh, { stroke: r.color, fill: r.color, fillStyle: r.style || "hachure", hachureGap: 5, fillWeight: 1.6, roughness: 1.2, seed: 500 + i, strokeWidth: 1.5 }));
+    text(svg, barX + bw + 10, by + bh / 2 + 5, r.text, { size: 15, weight: 600, fill: r.pick ? C.navy : C.ink });
+  });
+}
+function drawContest() {
+  const svg = document.getElementById("contest"); clear(svg);
+  const w = svg.clientWidth, h = 190, rc = rough.svg(svg); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const groups = [{ t: "Words matching the key", a: 0.84, b: 0.84, fmt: v => v.toFixed(2) }, { t: "Numbers read right", a: 0.72, b: 0.81, fmt: v => Math.round(v * 100) + "%" }];
+  const gw = w / 2, base = 150, top = 30;
+  groups.forEach((g, gi) => {
+    const gx = gi * gw, bw = Math.min(70, gw * 0.26);
+    [[g.a, C.mist, "3.5 Flash-Lite", "cross-hatch"], [g.b, C.blue, "3.6 Flash", "hachure"]].forEach(([v, col, name, style], k) => {
+      const bx = gx + gw / 2 - bw - 8 + k * (bw + 16), bh = (base - top) * v;
+      svg.appendChild(rc.rectangle(bx, base - bh, bw, bh, { stroke: col === C.mist ? C.soft : col, fill: col, fillStyle: style, hachureGap: 5, fillWeight: 1.4, roughness: 1.2, seed: 600 + gi * 2 + k }));
+      text(svg, bx + bw / 2, base - bh - 8, g.fmt(v), { size: 15, weight: 600, anchor: "middle", fill: k ? C.navy : C.ink });
+      text(svg, bx + bw / 2, base + 18, name, { size: 11.5, anchor: "middle", fill: C.soft });
+    });
+    svg.appendChild(rc.line(gx + 12, base, gx + gw - 12, base, { stroke: C.soft, roughness: 1, seed: 650 + gi }));
+    text(svg, gx + gw / 2, base + 38, g.t, { size: 13.5, weight: 500, anchor: "middle" });
+  });
+}
+function drawJourney() {
+  const svg = document.getElementById("journey"); clear(svg);
+  const w = svg.clientWidth, h = 210, rc = rough.svg(svg); svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  const steps = [["1", "Rs 0", 0], ["2", "plan", 0], ["3", "Rs 70", 70], ["4", "Rs 35", 35], ["5", "Rs 60", 60], ["6", "pick", 0], ["7", "once", 0]];
+  const pad = 30, gap = (w - pad * 2) / (steps.length - 1), y = 96;
+  svg.appendChild(rc.curve(steps.map((s, i) => [pad + i * gap, y + (i % 2 ? 8 : -8)]), { stroke: C.mist, strokeWidth: 2.5, roughness: 1.6, seed: 700 }));
+  steps.forEach(([n, lab, v], i) => {
+    const x = pad + i * gap, r = 14 + v * 0.38, yy = y + (i % 2 ? 8 : -8);
+    svg.appendChild(rc.circle(x, yy, r * 2, { stroke: v ? C.blue : C.soft, fill: v ? C.sky : C.surface, fillStyle: v ? "hachure" : "solid", hachureGap: 4, roughness: 1.3, seed: 710 + i, strokeWidth: 1.6 }));
+    text(svg, x, yy + 6, n, { size: 16, weight: 500, anchor: "middle", fill: C.navy, family: "Jost, sans-serif" });
+    text(svg, x, yy + r + 22, lab, { size: 12.5, weight: v ? 600 : 400, anchor: "middle", fill: v ? C.navy : C.soft });
+  });
+  text(svg, w / 2, 26, "Gemini testing in all: about Rs 170", { size: 16, weight: 600, anchor: "middle", fill: C.greenText });
+}
+function drawAll() {
+  drawFrames(); drawStepNums(); drawArrows(); drawStacked(); drawSums35(); drawContest(); drawJourney();
+  hbars("costs", [
+    { label: "3.1 Flash-Lite", note: "misread pages", v: 30, text: "Rs 30", color: C.soft, style: "cross-hatch" },
+    { label: "3.5 Flash-Lite", note: "silent wrong sums", v: 40, text: "Rs 40", color: C.soft, style: "cross-hatch" },
+    { label: "3.6 Flash", note: "chosen, 2026 price", v: 160, text: "Rs 160", color: C.blue, pick: true },
+    { label: "3.6 Flash", note: "from 1 Jan 2027", v: 320, text: "Rs 320", color: C.mist, style: "hachure" },
+    { label: "3.1 Flash-Lite", note: "with thinking", v: 1250, text: "Rs 1,250", color: C.amber, style: "zigzag" },
+  ], { max: 1250, labelW: 150 });
+}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+document.fonts.ready.then(drawAll); drawAll();
+
+/* ---------- three.js: the hero's drifting pages ---------- */
+function pageTexture(seed) {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 340; const g = c.getContext("2d");
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, 256, 340);
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  g.fillStyle = "#bfe8ff"; g.fillRect(24, 26, 140, 16);
+  g.fillStyle = "#b6cff1";
+  for (let y = 66; y < 300; y += 18) { if (rnd() < 0.12) { g.fillStyle = "#e5f3ec"; g.fillRect(24, y, 208, 44); g.fillStyle = "#b6cff1"; y += 36; continue; } g.fillRect(24, y, 120 + rnd() * 88, 6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+(function hero() {
+  const canvas = document.getElementById("pages3d"), hero = canvas.parentElement;
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.1, 100); cam.position.set(0, 0, 14);
+  scene.add(new THREE.AmbientLight(0xffffff, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 1.4); dl.position.set(3, 5, 6); scene.add(dl);
+  const group = new THREE.Group(); scene.add(group);
+  const geo = new THREE.PlaneGeometry(1.5, 2);
+  const pages = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.MeshStandardMaterial({ map: pageTexture(i * 7 + 3), side: THREE.DoubleSide, roughness: .9 });
+    const p = new THREE.Mesh(geo, m);
+    const a = i / 16 * Math.PI * 2;
+    p.userData = { a, r: 2.2 + (i % 4) * 0.55, y: ((i * 37) % 9) / 9 * 4 - 2, spin: 0.2 + (i % 5) * 0.08, tilt: (i % 3 - 1) * 0.35 };
+    group.add(p); pages.push(p);
+  }
+  function size() {
+    const w = hero.clientWidth, h = hero.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    group.position.x = w > 820 ? 4.3 : w > 560 ? 3.2 : 1.8; group.scale.setScalar(w > 560 ? 1 : 0.75);
+    canvas.style.opacity = w > 560 ? 1 : 0.35;
+  }
+  size(); addEventListener("resize", size);
+  let t0 = performance.now(), visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
+  function frame(now) {
+    const t = still ? 2 : (now - t0) / 1000;
+    pages.forEach(p => { const u = p.userData, a = u.a + t * 0.12;
+      p.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.6 + u.a) * 0.25, Math.sin(a) * u.r * 0.6);
+      p.rotation.set(u.tilt, a + t * u.spin, Math.sin(t * 0.4 + u.a) * 0.15); });
+    group.rotation.x = 0.18;
+    renderer.render(scene, cam);
+    if (!still && visible) requestAnimationFrame(frame); else if (!still) setTimeout(() => requestAnimationFrame(frame), 400);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- three.js: the answer key, one tile per page ---------- */
+(function key() {
+  const canvas = document.getElementById("key3d"), box = canvas.parentElement;
+  let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch { return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setClearColor(0xffffff);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  scene.add(new THREE.AmbientLight(0xffffff, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(4, 10, 8); scene.add(dl);
+  const N = 3306, BAD = 430, cols = 58, rows = Math.ceil(N / cols), gap = 0.42;
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.06, 0.44), new THREE.MeshStandardMaterial({ roughness: .7 }), N);
+  const m = new THREE.Matrix4(), col = new THREE.Color();
+  let s = 17; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const bad = new Set(); while (bad.size < BAD) bad.add(Math.floor(rnd() * N));
+  const lifts = [];
+  for (let i = 0; i < N; i++) {
+    const x = (i % cols - cols / 2) * gap, z = (Math.floor(i / cols) - rows / 2) * gap * 1.25, isBad = bad.has(i);
+    lifts.push([x, z, isBad]);
+    m.makeTranslation(x, 0, z); mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, col.set(isBad ? "#c27a12" : "#2254c5"));
+  }
+  scene.add(mesh);
+  function size() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  size(); addEventListener("resize", size);
+  let visible = false, t0 = null;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && t0 === null) t0 = performance.now(); }).observe(box);
+  function frame(now) {
+    if (visible) {
+      const t = still ? 6 : (now - (t0 ?? now)) / 1000, rise = Math.min(1, Math.max(0, (t - 1) / 2.2)), e = rise * rise * (3 - 2 * rise);
+      for (let i = 0; i < N; i++) { const [x, z, b] = lifts[i]; m.makeTranslation(x, b ? e * 1.4 : 0, z); mesh.setMatrixAt(i, m); }
+      mesh.instanceMatrix.needsUpdate = true;
+      const a = (still ? 0.6 : t * 0.08) + 0.4, r = box.clientWidth < 520 ? 34 : 24;
+      cam.position.set(Math.sin(a) * r, r * 0.62, Math.cos(a) * r); cam.lookAt(0, 0, 0);
+      renderer.render(scene, cam);
+    }
+    if (!still || !visible) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
